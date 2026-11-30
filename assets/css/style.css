@@ -663,6 +663,7 @@ IMAGE HERO + CARTES FLOTTANTES
 
     .hero-grid{
         grid-template-columns:1fr;
+        gap:24px;
     }
 
     .hero-buttons,
@@ -671,7 +672,7 @@ IMAGE HERO + CARTES FLOTTANTES
     }
 
     .hero-image{
-        margin-top:40px;
+        margin-top:8px;
     }
 
     .card-one{ left:10px; }
@@ -2098,8 +2099,10 @@ BOUTON RÉSERVATION STICKY (MOBILE)
     }
     #floatingCallBtn svg{ width:18px; height:18px; fill:currentColor; }
     /* évite que la barre cache le bas de la page (footer, formulaire) —
-       scopé aux pages qui ont la barre, pour ne pas affecter tout le site */
-    body:has(.sticky-reserve-bar){ padding-bottom:64px; }
+       scopé aux pages qui ont la barre, pour ne pas affecter tout le site.
+       Hauteur réelle de la barre : padding 10+10 + bouton ≈58px + safe-area,
+       soit ≈78px + safe-area; 64px laissait la ligne © coupée en deux. */
+    body:has(.sticky-reserve-bar){ padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
 }
 
 /*==================================================
