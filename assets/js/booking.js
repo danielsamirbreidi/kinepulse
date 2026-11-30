@@ -79,6 +79,65 @@ function isValidAddress(rawValue) {
     return true;
 }
 
+/*==================================================
+SUIVI PUBLICITAIRE — LECTURE + IDENTIFIANT DE TRANSACTION
+La capture à l'arrivée (gclid / wbraid / gbraid / UTM) est faite
+par script.js, chargé sur toutes les pages, sous la clé
+localStorage "kinepulse-tracking-v1" (première touche, 90 jours).
+Ici on relit ces valeurs au moment de l'envoi pour les joindre au
+payload. Si la page de réservation est elle-même la page d'arrivée
+et que rien n'est stocké, on retombe sur les paramètres de l'URL
+actuelle (même liste de champs). Additif seulement : sans
+identifiants capturés, le payload est exactement celui d'avant.
+==================================================*/
+
+const KP_BOOKING_TRACKING_KEY = "kinepulse-tracking-v1";
+const KP_BOOKING_TRACKING_PARAMS = ["gclid", "wbraid", "gbraid",
+    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+
+function getTrackingFields() {
+    try {
+        const raw = localStorage.getItem(KP_BOOKING_TRACKING_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.fields && parsed.expiresAt &&
+                Date.now() <= parsed.expiresAt) {
+                return parsed.fields;
+            }
+        }
+    } catch (e) { /* stockage indisponible : on continue sans suivi */ }
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const found = {};
+        KP_BOOKING_TRACKING_PARAMS.forEach(name => {
+            const value = params.get(name);
+            if (value) found[name] = value.slice(0, 512);
+        });
+        return found;
+    } catch (e) {
+        return {};
+    }
+}
+
+// Identifiant unique par envoi, joint au payload comme transaction_id.
+// Au succès, l'événement de conversion utilise plutôt l'identifiant
+// retourné par le serveur (data.event, l'ID de l'événement calendrier,
+// présent dans les réponses du serveur Python ET de l'Apps Script pour
+// les massages); ce n'est qu'à défaut de réponse identifiée — cas de
+// la demande EMS, dont la réponse de succès ne contient aucun ID —
+// que la conversion réutilise cet identifiant-ci. Le serveur reçoit
+// les deux dans tous les cas (voir son journal de suivi).
+function generateTransactionId() {
+    try {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+            return "kp-" + window.crypto.randomUUID();
+        }
+    } catch (e) { /* repli ci-dessous */ }
+    return "kp-" + Date.now().toString(36) + "-" +
+        Math.random().toString(36).slice(2, 10) +
+        Math.random().toString(36).slice(2, 10);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     initMassageBooking();
     initEmsLead();
@@ -581,6 +640,12 @@ function initMassageBooking() {
             time: time
         };
 
+        // Suivi publicitaire — additif : identifiants de clic capturés
+        // pendant la visite (script.js), seulement s'ils existent, plus
+        // un identifiant de transaction unique pour cet envoi.
+        Object.assign(payload, getTrackingFields());
+        payload.transaction_id = generateTransactionId();
+
         submitBtn.disabled = true;
         submitBtn.textContent = "Envoi en cours...";
 
@@ -600,10 +665,16 @@ function initMassageBooking() {
                     form.scrollIntoView({ behavior: "smooth", block: "center" });
                     // Conversion Google Ads : Réservation Massothérapie
                     if (typeof gtag === "function") {
+                        // Déduplication : transaction_id = l'identifiant de
+                        // la réservation retourné par le serveur (data.event,
+                        // ID de l'événement calendrier); à défaut, celui
+                        // joint au payload. Le serveur journalise les deux.
+                        const conversionTxnId = data.event || payload.transaction_id;
                         gtag('event', 'conversion', {
                             'send_to': 'AW-18483395101/rBAFCNeJ7ZUdEJ30yO1E',
                             'value': 110.0,
-                            'currency': 'CAD'
+                            'currency': 'CAD',
+                            'transaction_id': conversionTxnId
                         });
                         // Événement GA4 (propriété G-0CBW9YZYLY) — suivi indépendant de la
                         // conversion Ads ci-dessus, pour voir les réservations dans GA4
@@ -612,7 +683,8 @@ function initMassageBooking() {
                             'event_category': 'reservation',
                             'service': payload.duration,
                             'value': 110,
-                            'currency': 'CAD'
+                            'currency': 'CAD',
+                            'transaction_id': conversionTxnId
                         });
                     }
                 } else if (data.error === "SLOT_TAKEN") {
@@ -692,6 +764,12 @@ function initEmsLead() {
             disponibilites: disponibilites
         };
 
+        // Suivi publicitaire — additif, même logique que la réservation
+        // massage : identifiants de clic capturés (script.js) s'ils
+        // existent, plus un identifiant de transaction unique.
+        Object.assign(payload, getTrackingFields());
+        payload.transaction_id = generateTransactionId();
+
         submitBtn.disabled = true;
         submitBtn.textContent = "Envoi en cours...";
 
@@ -713,16 +791,23 @@ function initEmsLead() {
                     form.scrollIntoView({ behavior: "smooth", block: "center" });
                     // Conversion Google Ads : Demande EMS
                     if (typeof gtag === "function") {
+                        // La réponse de succès EMS (Apps Script) ne contient
+                        // aucun identifiant : la conversion réutilise alors
+                        // le transaction_id joint au payload (repli prévu;
+                        // data.event est pris s'il apparaît un jour).
+                        const conversionTxnId = data.event || payload.transaction_id;
                         gtag('event', 'conversion', {
                             'send_to': 'AW-18483395101/goaGCIzX7pUdEJ30yO1E',
                             'value': 165.0,
-                            'currency': 'CAD'
+                            'currency': 'CAD',
+                            'transaction_id': conversionTxnId
                         });
                         // Événement GA4 — même logique que la réservation massage
                         gtag('event', 'demande_ems_complete', {
                             'event_category': 'reservation',
                             'value': 165,
-                            'currency': 'CAD'
+                            'currency': 'CAD',
+                            'transaction_id': conversionTxnId
                         });
                     }
                 } else {

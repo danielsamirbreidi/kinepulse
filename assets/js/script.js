@@ -29,6 +29,71 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 /*==================================================
+SUIVI PUBLICITAIRE — CAPTURE gclid / UTM (première touche)
+À l'arrivée sur n'importe quelle page du site : si l'URL contient
+des identifiants de clic Google (gclid, wbraid, gbraid) ou des UTM,
+on les garde dans localStorage pour les joindre plus tard au
+payload de réservation (voir booking.js). Première touche
+conservée : une capture valide n'est jamais écrasée; elle expire
+après 90 jours.
+Contrat de stockage (lu aussi par booking.js) :
+  clé    : "kinepulse-tracking-v1"
+  valeur : JSON { fields: { gclid?, utm_source?, ... },
+                  capturedAt: "<date ISO>", expiresAt: <epoch ms> }
+Tout est en try/catch : le suivi ne doit jamais casser le site.
+==================================================*/
+
+const KP_TRACKING_KEY = "kinepulse-tracking-v1";
+const KP_TRACKING_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 jours
+const KP_TRACKING_PARAMS = ["gclid", "wbraid", "gbraid",
+    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+
+function kpReadStoredTracking() {
+    try {
+        const raw = localStorage.getItem(KP_TRACKING_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.fields || !parsed.expiresAt) return null;
+        if (Date.now() > parsed.expiresAt) {
+            localStorage.removeItem(KP_TRACKING_KEY);
+            return null;
+        }
+        return parsed;
+    } catch (e) {
+        return null;
+    }
+}
+
+function kpCaptureTracking() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const found = {};
+        KP_TRACKING_PARAMS.forEach(name => {
+            const value = params.get(name);
+            if (value) found[name] = value.slice(0, 512);
+        });
+        if (Object.keys(found).length === 0) return;
+        if (kpReadStoredTracking()) return; // première touche conservée
+        localStorage.setItem(KP_TRACKING_KEY, JSON.stringify({
+            fields: found,
+            capturedAt: new Date().toISOString(),
+            expiresAt: Date.now() + KP_TRACKING_TTL_MS
+        }));
+    } catch (e) { /* le suivi ne doit jamais casser le site */ }
+}
+
+kpCaptureTracking();
+
+// Lu par booking.js au moment d'envoyer une réservation ou une demande.
+window.KinePulseTracking = {
+    getFields: function () {
+        const stored = kpReadStoredTracking();
+        return stored ? stored.fields : {};
+    }
+};
+
+
+/*==================================================
 HEADER AU SCROLL
 ==================================================*/
 
