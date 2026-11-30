@@ -157,6 +157,21 @@ CONTAINER / SECTIONS
     padding:130px 0;
 }
 
+/* Pages dont la première section passe sous l'en-tête fixe (blogue,
+   articles, pages légales, fiche santé) : le haut de 180px était écrit
+   en style inline dans chaque page, donc jamais réduit en mobile.
+   Bureau inchangé (180px); en mobile, 148px suffisent — l'en-tête fixe
+   fait ~128px (logo 160px de large = ~88px de haut + padding). */
+.section.section-top{
+    padding-top:180px;
+}
+
+@media(max-width:991px){
+    .section.section-top{
+        padding-top:148px;
+    }
+}
+
 .section-title{
     text-align:center;
     max-width:740px;
@@ -663,7 +678,7 @@ IMAGE HERO + CARTES FLOTTANTES
 
     .hero-grid{
         grid-template-columns:1fr;
-        gap:24px;
+        gap:16px;
     }
 
     .hero-buttons,
@@ -672,7 +687,15 @@ IMAGE HERO + CARTES FLOTTANTES
     }
 
     .hero-image{
-        margin-top:8px;
+        margin-top:0;
+    }
+
+    /* Le dernier élément du texte du héro (ligne des assurances sur
+       massage, boutons sur analyse) gardait sa marge du bas de 36-38px :
+       c'était le plus gros morceau du « grand blanc » avant la photo.
+       En empilé, seul le gap de la grille sépare le texte de la photo. */
+    .hero-content>*:last-child{
+        margin-bottom:0;
     }
 
     .card-one{ left:10px; }
@@ -1763,9 +1786,31 @@ textarea.booking-input{
     grid-column:1 / -1;
 }
 
+/* Le prix ne se coupe jamais de son « $ » (en plus du &nbsp; dans le HTML) */
+.duration-price{
+    white-space:nowrap;
+}
+
 @media(max-width:600px){
     .duration-choice{
         grid-template-columns:1fr;
+    }
+    /* Libellés un peu plus compacts, et prix ancré à droite sur la même
+       ligne que le libellé : avant, le libellé Kinésithérapie remplissait
+       la ligne et son prix « 95 $ » tombait seul sur une 2e ligne. Le prix
+       reste maintenant toujours sur la 1re ligne, à droite. */
+    .duration-option{
+        padding:14px;
+        font-size:.9rem;
+    }
+    .duration-option--secondary{
+        padding:12px 14px;
+        font-size:.82rem;
+    }
+    .duration-price{
+        margin-left:auto;
+        padding-left:10px;
+        flex-shrink:0;
     }
 }
 
@@ -2079,6 +2124,12 @@ BOUTON RÉSERVATION STICKY (MOBILE)
         flex:1 1 auto;
         min-width:0;
         text-align:center;
+        /* Jamais de repli sur 2 lignes : un libellé replié faisait passer
+           la barre à ~103px, au-delà du dégagement de 88px, et le pied de
+           page restait coupé. Padding et police réduits en conséquence. */
+        white-space:nowrap;
+        padding:14px;
+        font-size:.92rem;
     }
     /* Bouton d'appel, inséré par script.js dans cette même barre —
        côte à côte avec "Réserver", jamais superposé */
@@ -2091,17 +2142,20 @@ BOUTON RÉSERVATION STICKY (MOBILE)
         background:#0a7c3a;
         color:#fff;
         text-decoration:none;
-        padding:0 20px;
+        padding:0 16px;
         border-radius:999px;
         font-weight:600;
-        font-size:.95rem;
+        font-size:.92rem;
         white-space:nowrap;
     }
     #floatingCallBtn svg{ width:18px; height:18px; fill:currentColor; }
     /* évite que la barre cache le bas de la page (footer, formulaire) —
        scopé aux pages qui ont la barre, pour ne pas affecter tout le site.
-       Hauteur réelle de la barre : padding 10+10 + bouton ≈58px + safe-area,
-       soit ≈78px + safe-area; 64px laissait la ligne © coupée en deux. */
+       Hauteur réelle de la barre (libellé forcé sur 1 ligne, voir plus
+       haut) : padding 10+10 + bouton (14+14 + texte ≈25px) ≈ 73px +
+       safe-area. Le dégagement de 88px + safe-area laisse ~15px de jeu :
+       au défilement maximal, la ligne © du pied de page est entièrement
+       visible au-dessus de la barre. */
     body:has(.sticky-reserve-bar){ padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
 }
 
@@ -2124,6 +2178,9 @@ RESPONSIVE GLOBAL
     h2{ font-size:1.9rem; }
     .section{ padding:70px 0; }
     .cta-section{ padding:60px 0; }
+    /* Marge de titre de section réduite en mobile (70px bureau) :
+       faisait partie du grand blanc avant le premier contenu. */
+    .section-title{ margin-bottom:40px; }
     .btn-primary,
     .btn-secondary,
     .btn-outline{ width:100%; }
