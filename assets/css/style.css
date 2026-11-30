@@ -1791,6 +1791,13 @@ textarea.booking-input{
     white-space:nowrap;
 }
 
+/* Le libellé est un vrai item flex (pas un nœud texte anonyme) : il peut
+   rétrécir et se replier proprement, et le tiret — collé au dernier mot par
+   un &nbsp; dans le HTML — ne se retrouve jamais seul sur une ligne. */
+.duration-label{
+    min-width:0;
+}
+
 @media(max-width:600px){
     .duration-choice{
         grid-template-columns:1fr;
