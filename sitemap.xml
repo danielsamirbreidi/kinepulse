@@ -96,6 +96,12 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://kinepulse.ca/pages/blog-etirements-quotidiens-pointe-aux-trembles.html</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://kinepulse.ca/pages/politique-de-confidentialite.html</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
