@@ -492,6 +492,14 @@ FAQ
     }
   }
   form.addEventListener('change', syncMontant);
+  var amountLabels = form.querySelectorAll('.giftcard-amount');
+  for (var j = 0; j < amountLabels.length; j++) {
+    amountLabels[j].addEventListener('click', function () {
+      var inp = this.querySelector('input');
+      if (inp) { inp.checked = true; }
+      syncMontant();
+    });
+  }
   var formStarted = false;
   form.addEventListener('input', function () {
     if (formStarted) return;
