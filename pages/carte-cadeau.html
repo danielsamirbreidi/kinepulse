@@ -509,13 +509,8 @@ FAQ
 
   // Envoie les infos à la clinique — seulement APRÈS le paiement.
   function sendGiftCard(data) {
-    var texte = 'Carte-cadeau de ' + data.montant + ' $.
-Acheteur : ' + data.nom + '
-Courriel acheteur : ' + data.emailAcheteur + '
-Destinataire : ' + data.emailDest + '
-Montant : ' + data.montant;
-    if (data.message) { texte += '
-Message : ' + data.message; }
+    var texte = 'Carte-cadeau de ' + data.montant + ' $.\nAcheteur : ' + data.nom + '\nCourriel acheteur : ' + data.emailAcheteur + '\nDestinataire : ' + data.emailDest + '\nMontant : ' + data.montant;
+    if (data.message) { texte += '\nMessage : ' + data.message; }
     return fetch(BOOKING_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
