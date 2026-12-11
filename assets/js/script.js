@@ -577,3 +577,24 @@ function initChatWidget() {
             });
     });
 }
+
+/*==================================================
+SUIVI DES APPELS — clics sur les liens tel:
+Événement GA4 « appel_clic » à chaque clic sur un numéro
+de téléphone du site. Délégation au niveau du document :
+couvre aussi les liens créés dynamiquement (bouton
+d'appel flottant). Aucun autre changement de suivi.
+==================================================*/
+
+document.addEventListener("click", (event) => {
+    const lien = event.target && event.target.closest
+        ? event.target.closest('a[href^="tel:"]')
+        : null;
+    if (!lien) return;
+    if (typeof gtag === "function") {
+        gtag('event', 'appel_clic', {
+            'event_category': 'contact',
+            'numero': (lien.getAttribute("href") || "").replace("tel:", "")
+        });
+    }
+});

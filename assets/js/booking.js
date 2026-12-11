@@ -138,6 +138,47 @@ function generateTransactionId() {
         Math.random().toString(36).slice(2, 10);
 }
 
+/*==================================================
+CONVERSIONS AMÉLIORÉES GOOGLE ADS
+Avant l'événement de conversion « Réservation
+Massothérapie », pose un user_data contenant le courriel
+et le téléphone du formulaire, hachés SHA-256 côté client
+(crypto.subtle), selon le format gtag Enhanced
+Conversions. Le téléphone est normalisé en E.164 (+1…)
+avant hachage. Ne bloque jamais la conversion : si
+crypto.subtle est indisponible ou si un champ est vide,
+la promesse se résout quand même et la conversion part
+sans user_data, comme avant.
+==================================================*/
+
+async function sha256Hex(texte) {
+    const octets = new TextEncoder().encode(texte);
+    const empreinte = await crypto.subtle.digest("SHA-256", octets);
+    return Array.from(new Uint8Array(empreinte))
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+}
+
+async function setUserDataForConversion(email, telephone) {
+    try {
+        if (typeof gtag !== "function") return;
+        if (!window.crypto || !crypto.subtle) return;
+        const userData = {};
+        const courriel = (email || "").trim().toLowerCase();
+        if (courriel) {
+            userData.email = await sha256Hex(courriel);
+        }
+        let chiffres = (telephone || "").replace(/\D/g, "");
+        if (chiffres.length === 10) chiffres = "1" + chiffres;
+        if (chiffres.length === 11 && chiffres.charAt(0) === "1") {
+            userData.phone_number = await sha256Hex("+" + chiffres);
+        }
+        if (Object.keys(userData).length > 0) {
+            gtag('set', 'user_data', userData);
+        }
+    } catch (e) { /* la conversion part quand même, sans user_data */ }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     initMassageBooking();
     initEmsLead();
@@ -670,21 +711,29 @@ function initMassageBooking() {
                         // ID de l'événement calendrier); à défaut, celui
                         // joint au payload. Le serveur journalise les deux.
                         const conversionTxnId = data.event || payload.transaction_id;
-                        gtag('event', 'conversion', {
-                            'send_to': 'AW-18483395101/rBAFCNeJ7ZUdEJ30yO1E',
-                            'value': 110.0,
-                            'currency': 'CAD',
-                            'transaction_id': conversionTxnId
-                        });
-                        // Événement GA4 (propriété G-0CBW9YZYLY) — suivi indépendant de la
-                        // conversion Ads ci-dessus, pour voir les réservations dans GA4
-                        // même si le signal Ads est bloqué (ex: consentement publicitaire)
-                        gtag('event', 'reservation_complete', {
-                            'event_category': 'reservation',
-                            'service': payload.duration,
-                            'value': 110,
-                            'currency': 'CAD',
-                            'transaction_id': conversionTxnId
+                        // Conversions Améliorées : le user_data haché
+                        // (courriel + téléphone du formulaire) est posé
+                        // AVANT l'événement de conversion. La promesse ne
+                        // bloque jamais l'envoi : sans crypto.subtle, elle
+                        // se résout immédiatement et les deux événements
+                        // ci-dessous partent sans user_data, comme avant.
+                        setUserDataForConversion(payload.email, payload.telephone).then(() => {
+                            gtag('event', 'conversion', {
+                                'send_to': 'AW-18483395101/rBAFCNeJ7ZUdEJ30yO1E',
+                                'value': 110.0,
+                                'currency': 'CAD',
+                                'transaction_id': conversionTxnId
+                            });
+                            // Événement GA4 (propriété G-0CBW9YZYLY) — suivi indépendant de la
+                            // conversion Ads ci-dessus, pour voir les réservations dans GA4
+                            // même si le signal Ads est bloqué (ex: consentement publicitaire)
+                            gtag('event', 'reservation_complete', {
+                                'event_category': 'reservation',
+                                'service': payload.duration,
+                                'value': 110,
+                                'currency': 'CAD',
+                                'transaction_id': conversionTxnId
+                            });
                         });
                     }
                 } else if (data.error === "SLOT_TAKEN") {
