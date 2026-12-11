@@ -1759,8 +1759,8 @@ textarea.booking-input{
     cursor:pointer;
     transition:.3s;
     font-size:.94rem;
-    font-weight:500;
-    color:var(--text);
+    font-weight:600;
+    color:#22303A;
     background:var(--white);
 }
 
@@ -1780,8 +1780,8 @@ textarea.booking-input{
 .duration-option--secondary{
     padding:11px 18px;
     font-size:.85rem;
-    font-weight:400;
-    color:var(--text-light);
+    font-weight:600;
+    color:#22303A;
     border-style:dashed;
     grid-column:1 / -1;
 }
